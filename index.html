@@ -69,7 +69,7 @@ async function makeTimeline() {
     window.boostColor = "#FFFFFF";
     window.pointsColor =  "#FFE6A6";
     
-    window.prolificID = jatos.urlQueryParameters.PROLIFIC_PID || 'test';     // retrieve previously played order or test ID if no ID
+    window.prolificID = 'test';     // retrieve previously played order or test ID if no ID
     window.pretend_grids = window.grids_played[window.prolificID];
 
     var grid_order = [...Array(window.ntrials).keys()]; 
@@ -193,34 +193,34 @@ async function makeTimeline() {
       show_clickable_nav: true,
 
       pages: () => {
-        var bonuses = jatos.batchSession.get(`bonuses`);
-        window.bonuses = bonuses;
-        // Sort them in descending order
-        var sortable = [];
-        for (var subj in bonuses) {
-          if (bonuses[subj].nickname) {
-            bonus = 0;
-            if (bonuses[subj].np) {
-              bonus += bonuses[subj].np
-            }
-            if (bonuses[subj].j) {
-              bonus += bonuses[subj].j
-            }
-            sortable.push([bonuses[subj].nickname, bonus])
-          }
-        }
-        // console.log(sortable)
-        sortable.sort(function (a, b) {return b[1] - a[1]});
-        sortable = sortable.slice(0, 10);
-        var rows = '';
-        $.each(sortable, function (key, item) {
-          var position = key + 1
-          var row = '<tr>';
-          row += '<td>' + position + '</td>'; // serial position
-          row += '<td>' + item[0] + '</td>'; // participant name
-          row += '<td>' + item[1] + '</td>'; // bonus
-          rows += row + '<tr>';
-        });
+        // var bonuses = jatos.batchSession.get(`bonuses`);
+        window.bonuses = 0;
+        // // Sort them in descending order
+        // var sortable = [];
+        // for (var subj in bonuses) {
+        //   if (bonuses[subj].nickname) {
+        //     bonus = 0;
+        //     if (bonuses[subj].np) {
+        //       bonus += bonuses[subj].np
+        //     }
+        //     if (bonuses[subj].j) {
+        //       bonus += bonuses[subj].j
+        //     }
+        //     sortable.push([bonuses[subj].nickname, bonus])
+        //   }
+        // }
+        // // console.log(sortable)
+        // sortable.sort(function (a, b) {return b[1] - a[1]});
+        // sortable = sortable.slice(0, 10);
+        // var rows = '';
+        // $.each(sortable, function (key, item) {
+        //   var position = key + 1
+        //   var row = '<tr>';
+        //   row += '<td>' + position + '</td>'; // serial position
+        //   row += '<td>' + item[0] + '</td>'; // participant name
+        //   row += '<td>' + item[1] + '</td>'; // bonus
+        //   rows += row + '<tr>';
+        // });
       
       if (window.np_instructions_num == 0) {
           var instruction_pages = [
@@ -832,10 +832,7 @@ var multichoice_remember = {
         },
         already_clicked: grids[i].already_clicked,
 
-        on_finish: (data) => {
-          jatos.batchSession.add(`/cheat_log/${data.grid_number}/${window.participant_number}`, data.click_log)
-            .catch(() => console.log("Batch Session synchronization failed"));
-        }
+
       };
       return vars
     });
