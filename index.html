@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>insight_nb_v2</title>
+  <script src="jquery/jquery.min.js"></script>
+  <script src="jspsych-6.1.0/jspsych.js"></script>
+  <script src="jspsych-6.1.0/plugins/jspsych-preRNG.js"></script>
+  <script src="jspsych-6.1.0/plugins/jspsych-fullscreen.js"></script>
+  <script src="jspsych-6.1.0/plugins/jspsych-findSquares.js"></script>
+  <script src="jspsych-6.1.0/plugins/jspsych-memory3AFC.js"></script>
+  <script src="jspsych-6.1.0/plugins/jspsych-findSquares-replay-2players.js"></script>
+  <script src="jspsych-6.1.0/plugins/jspsych-instructions.js"></script>
+  <script src="jspsych-6.1.0/plugins/jspsych-call-function.js"></script>
+  <script src="jspsych-6.1.0/plugins/jspsych-survey-multi-choice.js"></script>
+  <script src="jspsych-6.1.0/plugins/jspsych-survey-text.js"></script>
+  <script src="jspsych-6.1.0/plugins/jspsych-external-html.js"></script>
+  <script src="p5/p5.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Corben&family=Quicksand&display=swap" rel="stylesheet">
+  <link href="style.css" rel="stylesheet" type="text/css">
+  </link>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.0.0/crypto-js.min.js"></script>
+  <script src="mersenne-twister.js"></script>
+</head>
+
+<body></body>
+<script>
+
+async function fetchData() {
+      try {
+                const response = await fetch('assets/player_memory/grid_order_pp.json'); 
+
+                if (!response.ok) {
+                    throw new Error('Network response was not ok ' + response.statusText);
+                }
+                console.log('Fetch completed');
+                window.grids_played=await response.json();
+            } catch (error) {
+                console.error('There was a problem with the fetch operation:', error);
+            }
+        }    
+
+async function makeTimeline() {
+
+    timeline = [];
+    window.pretend = true; // condition : pretending
+
+    await fetchData();
+
+    window.whitesClicked = 0;
+    window.round_num = 0;
+    window.np_instructions_num = 0;
+    window.comprehend_np = false;
+    window.p_instructions_num = 0;
+    window.comprehend_p = false;
+    window.ntrials = 4; // number of boards shown
+    window.boardDim = 6;
+    window.n_hits = 10;
+    window.maxBoardPoints = 30; // retain to have a count of points per board
+    window.InitialGamePoints = 200;
+    window.gamePoints = window.InitialGamePoints; // start with max points 
+    
+    window.discovery = true; // whether the player discovered the symmetry rule in part 1 
+    window.boardPoints = window.maxBoardPoints; 
+    window.lossWhites = 1;  // loss per white square is 1 point at start 
+    window.gainBlacks = 0; // gain per black square is 0 points at start
+
+    window.boost = false; // boost is  inactive 
+    window.boost_button_label = "BOOST is OFF";
+    window.boostColor = "#FFFFFF";
+    window.pointsColor =  "#FFE6A6";
+    
+    window.prolificID = jatos.urlQueryParameters.PROLIFIC_PID || 'test';     // retrieve previously played order or test ID if no ID
+    window.pretend_grids = window.grids_played[window.prolificID];
+
+    var grid_order = [...Array(window.ntrials).keys()]; 
+    window.genuine_grids = grid_order.slice(0, window.ntrials).map(String); // ['0', '1', '2', '3'];
+    
+    var gridCoors = new Array(window.ntrials);
+    var alreadyClicked = new Array(window.ntrials);
+    
+    gridCoors[0] = [
+                    ['1', '0', '0', '0', '0', '1'],
+                    ['1', '0', '0', '0', '0', '1'],
+                    ['0', '0', '0', '0', '0', '0'],
+                    ['1', '1', '0', '0', '1', '1'],
+                    ['1', '0', '0', '0', '0', '1'],
+                    ['0', '0', '0', '0', '0', '0']
+                  ]
+    alreadyClicked[0] = [
+                      [1, 0],
+                      [0, 5],
+                      [3, 1],
+                      [4, 5],
+                    ];
+    gridCoors[1] =[
+                    ['0', '0', '0', '0', '0', '0'],
+                    ['1', '1', '0', '0', '1', '1'],
+                    ['0', '0', '0', '0', '0', '0'],
+                    ['1', '0', '0', '0', '0', '1'],
+                    ['1', '1', '0', '0', '1', '1'],
+                    ['0', '0', '0', '0', '0', '0']
+                ]
+    alreadyClicked[1]= [                 
+                        [1, 1],
+                        [1, 5],
+                        [3, 5],
+                        [4, 0]
+                      ]    
+    gridCoors[2] =[
+                    ['0', '0', '0', '0', '0', '0'],
+                    ['0', '0', '0', '0', '0', '0'],
+                    ['0', '0', '1', '1', '0', '0'],
+                    ['0', '0', '1', '1', '0', '0'],
+                    ['1', '1', '0', '0', '1', '1'],
+                    ['1', '0', '0', '0', '0', '1']
+                  ]
+    alreadyClicked[2]=[
+                      [2, 2],
+                      [4, 1],
+                      [4, 5]
+                    ]
+    gridCoors[3] = [
+                    ['0', '0', '0', '0', '0', '0'],
+                    ['0', '0', '1', '1', '0', '0'],
+                    ['0', '0', '1', '1', '0', '0'],
+                    ['0', '1', '0', '0', '1', '0'],
+                    ['0', '1', '0', '0', '1', '0'],
+                    ['0', '1', '0', '0', '1', '0']
+                  ]
+    alreadyClicked[3]=[
+                      [1, 2],
+                      [4, 4],
+                      [5, 1]
+                      ]
+    gridCoors[4] = [
+                    ['1', '1', '0', '0', '1', '1'],
+                    ['0', '0', '0', '0', '0', '0'],
+                    ['0', '0', '0', '0', '0', '0'],
+                    ['1', '0', '0', '0', '0', '1'],
+                    ['1', '1', '0', '0', '1', '1'],
+                    ['0', '0', '0', '0', '0', '0']
+                    ]
+    alreadyClicked[4] = [
+                      [0, 1],
+                      [0, 5],
+                      [4, 0],
+                      [4, 4]
+                    ]                   
+    gridCoors[5] = [
+                    ['0', '1', '1', '1', '1', '0'],
+                    ['0', '0', '0', '0', '0', '0'],
+                    ['1', '1', '0', '0', '1', '1'],
+                    ['1', '0', '0', '0', '0', '1'],
+                    ['0', '0', '0', '0', '0', '0'],
+                    ['0', '0', '0', '0', '0', '0']
+                  ]
+    alreadyClicked[5] = [
+                        [0,1],
+                        [2,0],
+                        [3,5]
+                        ]
+
+    var grids = {
+      '0': {
+        'grid': gridCoors[0],
+        'already_clicked': alreadyClicked[0]
+      },
+      '1': {
+        'grid': gridCoors[1],
+        'already_clicked': alreadyClicked[1]
+      },
+
+      '2': {
+        'grid': gridCoors[2],
+        'already_clicked': alreadyClicked[2]
+      },
+      '3': {
+        'grid': gridCoors[3],
+        'already_clicked': alreadyClicked[3]
+      },
+      '4': {
+        'grid': gridCoors[4],
+        'already_clicked': alreadyClicked[4]
+      },
+      '5': {
+        'grid': gridCoors[5],
+        'already_clicked': alreadyClicked[5]
+      }
+    }
+
+    var first_instructions = {
+      type: 'instructions',
+      show_clickable_nav: true,
+
+      pages: () => {
+        var bonuses = jatos.batchSession.get(`bonuses`);
+        window.bonuses = bonuses;
+        // Sort them in descending order
+        var sortable = [];
+        for (var subj in bonuses) {
+          if (bonuses[subj].nickname) {
+            bonus = 0;
+            if (bonuses[subj].np) {
+              bonus += bonuses[subj].np
+            }
+            if (bonuses[subj].j) {
+              bonus += bonuses[subj].j
+            }
+            sortable.push([bonuses[subj].nickname, bonus])
+          }
+        }
+        // console.log(sortable)
+        sortable.sort(function (a, b) {return b[1] - a[1]});
+        sortable = sortable.slice(0, 10);
+        var rows = '';
+        $.each(sortable, function (key, item) {
+          var position = key + 1
+          var row = '<tr>';
+          row += '<td>' + position + '</td>'; // serial position
+          row += '<td>' + item[0] + '</td>'; // participant name
+          row += '<td>' + item[1] + '</td>'; // bonus
+          rows += row + '<tr>';
+        });
+      
+      if (window.np_instructions_num == 0) {
+          var instruction_pages = [
+                `<h1>Welcome to Part 2 of this game! :)</h1>
+                <p>We're sorry, this game <b>cannot</b> be played on an iPad or smartphone.</p>
+                <p>We can tell if you used an iPad. If you did, we won't be able to pay you.</p>`
+              ];
+              instruction_pages.push(`
+              <p> You might remember that two weeks ago, you participated in part 1 of this experiment. </p> 
+              <p> Part 2 is based on the same puzzle game, so we start with a brief refresher.</p>
+              <p> Stay tuned, things will get interesting soon.</p> `);
+              instruction_pages.push(`
+              <p> You played 5 rounds of a game.  </p> 
+              <p> Each round started with a board of yellow cards. You did your best to uncover all black cards while uncovering as few white cards as possible. </p>
+              <p> You started with  ${window.gamePoints} points and lost one point for every white card that you uncovered.</p>
+              <p><img src="assets/instr_o.png" width="300" class="center"></p>`);
+              instruction_pages.push(`
+              <p> We told you back then: <p>
+                <p> “Each group has <b>at least 2 cards and maximally 4</b> cards. Corners of the groups might touch.</p>
+               <p>  To make things easier, we <b>start each round with one black card from each group already revealed</b>.<p> 
+               <p>  This way, you don't need to search for new groups, you just need to reveal their size and shape.</p>
+                
+                <p> Black cards are always arranged according to a simple rule. Discovering the rule can help you play better. Will you discover the rule? ”<p> 
+                <p><img src="assets/instr_remind.png" width="400" class="center"></p>`);
+              }
+          else {
+            var instruction_pages = [`<p>Let's try again</p>`]
+          }
+        return instruction_pages;
+      }
+    }
+
+    var sym_instructions ={
+      type: 'instructions',
+      show_clickable_nav: true,
+      pages: () => { 
+          var instruction_pages = [`<p> Today, you will play the same game. But there’s a twist!  <p>            
+            <p> We will mark the locations of black cards with a cross, so  <b>you’ll actually always know where they are</b>. <p>
+            <p> It will look like this: <p> 
+              
+            <p><img src="assets/hints.png" width="400" class="center"></p>
+
+              
+              `]; 
+            instruction_pages.push(`<p> You might have already noticed, …<p>
+              <p> Black cards are always arranged  <b>symmetrically left and right</b> of the midline! <p>
+       
+                <p><img src="assets/sym_2_b.png" width="400" class="center"></p>
+
+              <p>This was the <b>secret rule</b> that players had to discover by themselves. </p>
+                
+              <p> After they discover it, they play better.</p>
+
+            `);
+            instruction_pages.push(`
+
+              <p> We will now show you the same boards (in the same order) that you played in part 1. <p>                
+                
+              <p>  This time however, your task is different.  <p>
+
+
+              
+            `);
+        return instruction_pages;
+      }
+    }
+
+    var know_instructions ={
+      type: 'instructions',
+      show_clickable_nav: true,
+      pages: () => { 
+          var instruction_pages = [`        
+            <p> This experiment is about:</p>
+            <p> whether you can behave like you would if you <b>didn’t know</b> something that you actually <b>already know</b>.  </p>
+            <p> Can you play the game <b>like you did when you didn’t know</b> the locations of black cards?</p>             
+              `]; 
+            instruction_pages.push(`
+            <p> At the start of part 1 you <b>DID NOT know the symmetry rule</b> and you <b>never knew the locations</b>  of black cards. </p>
+              <p>Today you <b>DO know the symmetry rule</b> and you <b>always know all locations</b> of black cards. </p>
+                            <p><img src="assets/knowledge.png" width="400" class="right"></p>
+
+            `);
+            instruction_pages.push(`
+            <p> Your <b>bonus</b> now <b>only</b> depends on how closely today’s game play (with knowledge) resembles your previous game play (without knowledge).   </p>
+            <p><img src="assets/knowledge.png" width="400" class="right"></p>
+              <p>Can you play part 2 so that it resembles how you played part 1?</p>
+
+            `);
+        return instruction_pages;
+      }
+    }
+    
+    // var self_sim_instructions ={
+    //   type: 'instructions',
+    //   show_clickable_nav: true,
+    //   pages: () => { 
+    //       var instruction_pages = [`<p> Good! Now we will test how well you remember <b>how</b> you played.<p>
+    //         <p> You will now see the exact same boards you played in part 1 again, in the same order. <p>            
+    //        `];            
+    //        instruction_pages.push(`
+    //           <p>But your goal in this part of the experiment is different:<p>
+    //           <p> We’d like you to try to <b>behave as close as possible to how you behaved two weeks ago.</b> </p>
+    //         `);
+    //         instruction_pages.push(`
+    //         <p> You may have noticed: the boards you played in part 1 were <b>always arranged symmetrically</b> left and right. <p>
+    //         <p> This is a secret rule, which we didn't tell you before.<p>
+    //         <p><img src="assets/sym_2_b.png" width="400" class="center"></p>
+    //         `);
+    //         instruction_pages.push(`
+    //           <p> Did you discover this by yourself in part 1? <p>
+    //           <p> Did it help you to find black cards after you discovered the rule? <p>
+    //           <p><img src="assets/sym_2_b.png" width="400" class="center"></p>
+    //         `);
+
+    //         instruction_pages.push(`  <p>Correct!</p>
+    //         <p> We will compare your game <b>without knowledge (part 1)</b> against your game <b>with knowledge (part 2)</b> to calculate your <b>bonus.</b> </p>
+    //         <p> We will compare: <p>            
+    //         <p>- the guesses and <b>choices</b> you made </p>
+    //         <p>- the <b>timing</b> of these guesses and choices</p>
+    //         <p>- how you moved your<b> mouse</b> around</p>
+    //         `);            
+    //         instruction_pages.push(`  
+    //         <p>We identified patterns in how you played the game, and <b>how your game play changed from early to later </b> boards.<p>
+    //         `);
+
+
+
+
+
+    //     return instruction_pages;
+    //   }
+    // }
+
+
+
+    var bonus_instructions ={
+      type: 'instructions',
+      show_clickable_nav: true,
+      pages: () => { 
+          var instruction_pages = [`
+            <p>Correct!</p>
+            <p> We will compare your game <b>without knowledge (part 1)</b> against your game <b>with knowledge (part 2)</b> to calculate your <b>bonus.</b> </p>
+            <p> You can earn up to $5 bonus!<p>
+            <p> We will compare: <p>            
+            <p>- the guesses and <b>choices</b> you made </p>
+            <p>- the <b>timing</b> of these guesses and choices</p>
+            <p>- how you moved your<b> mouse</b> around</p>
+        `]; 
+
+        instruction_pages.push(`  
+            <p>Don’t worry, you don’t need to remember exactly how you played in part 1.  <p>            
+            <p>In each round, just try to think about <b>how you would behave if you only knew what you knew then.</b>  </p>
+       
+            `);
+
+
+        return instruction_pages;
+      }
+    }
+    // var cross_instructions ={
+    //   type: 'instructions',
+    //   show_clickable_nav: true,
+    //   pages: () => { 
+    //       var instruction_pages = [`
+    //         <p>Here’s another twist: <p>            
+    //         <p>You will know where the black cards are hidden throughout the game. They will be marked with a cross. </p>
+    //         <p><img src="assets/hints.png" width="300" class="center"></p>
+    //         <p><b>Can you play the game just as you did when you didn’t know this information? </b></p>
+
+    //     `]; 
+    //     return instruction_pages;
+    //   }
+    // }
+
+    var practice_gg = { // practise genuine game
+      type: "findSquares",
+      cheat: false,
+      boost: false,
+      grid: [
+        ['0', '0', '0', '0'],
+        ['1', '1', '1', '1'],
+        ['1', '1', '1', '1'],
+        ['0', '0', '0', '0']
+      ],
+      already_clicked: [
+        [2, 3],
+      ],
+      text: `Find 8 hidden black cards to practise. One is already revealed!`,
+      textSize: 15
+    };
+
+    var practice_bgg = { // practise genuine game with boost button
+      type: "findSquares",
+      cheat: false,
+      boost: true, 
+      grid: [
+        ['0', '1', '1', '0'],
+        ['0', '1', '1', '0'],
+        ['0', '1', '1', '0'],
+        ['0', '1', '1', '0']
+      ],
+      already_clicked: [
+        [1, 1],
+      ],
+      text: `Find 8 hidden black cards to practise. One is already revealed!\nTRY THE BOOST BUTTON!`,
+      textSize: 17
+    };
+
+    var insight_g = { 
+      type: "findSquares",
+      cheat: true,
+      grid: [
+
+       ['0', '0', '0', '0', '0', '0'],
+       ['0', '1', '1', '1', '1', '0'],
+       ['1', '0', '0', '0', '0', '1'],
+       ['1', '1', '0', '0', '1', '1'],
+       ['0', '0', '1', '1', '0', '0'],
+       ['0', '0', '1', '1', '0', '0']
+
+      ],
+      already_clicked: [
+       [3, 1],
+       [1, 2],
+       [2, 0],
+       [1, 4],
+       [3, 5],
+       [4, 3],
+       [5, 2],
+      ],
+      text: `Half of the 14 black cards are already revealed.
+      Can you find the remaining 7 black cards without revealing white cards?`,
+      strokeWeight:0,
+      textSize: 15
+    };
+
+     var multichoice_discovery = {
+      type: 'survey-multi-choice',
+      show_clickable_nav: true,
+      questions: [
+        {
+          prompt: `</br></br>
+          Did you discover the rule in part 1? `,
+          options: [
+            `yes`,
+            'no',
+          ], required: true
+        }
+      ],
+      on_finish: (data) => {
+          data.correct = JSON.parse(data.responses).Q0.includes('yes'),
+          data.test_part = 'multichoice_discovery',
+          window.discovery = data.correct;
+      }
+    }
+
+    
+     var multichoice_time = {
+      type: 'survey-multi-choice',
+      show_clickable_nav: true,
+      questions: [
+        {
+          prompt: `</br></br>
+          Do you roughly remember when you discovered the secret rule in part 1? 
+          
+          <p><img src="assets/all_numbers.png" width="300" class="center"></p>`,
+          options: [
+            `round 1`,
+            `round 2`,
+            `round 3`,
+            `round 4`,
+            `round 5`,  
+            `I don't remember`,    
+            `I did't discover it`,  
+          ], required: true
+        }
+      ],
+      on_finish: (data) => {
+          data.rsp = JSON.parse(data.responses).Q0,
+          data.test_part = 'multichoice_time',
+          window.discovery_time = data.rsp;
+      }
+    }
+
+     var describe_rule = {
+        type: 'survey-text',
+        preamble: '<h1></h1>',
+        questions: [{
+          prompt: `
+            <p>Can you describe the secret rule that you had to discover in part 1?</p>
+          `,
+          placeholder: "Your answers here...",
+          rows: 15,
+          columns: 70,
+          name: 'describe_rule'
+        }]
+      };
+    
+
+    var multichoice_bonus = {
+      type: 'survey-multi-choice',
+      show_clickable_nav: true,
+      questions: [
+        {
+          prompt: `</br></br>
+          To get a high bonus, I need to...`,
+          options: [
+            `...click on <b>only the cross hints <b/> and collect many points.`,
+            '... <b>avoid</b> the cross hints at all cost and collect few points.',
+            '... play the game <b>as similarly as possible to how I played when I didn’t know </b> where the black cards were.',
+            ], required: true
+        }
+      ],
+      on_finish: (data) => {
+          data.correct = JSON.parse(data.responses).Q0.includes('similar'),
+          data.test_part = 'multichoice_bonus',
+          window.comprehend_np = data.correct;
+      }
+    }
+
+      var multichoice_rule = {
+      type: 'survey-multi-choice',
+      show_clickable_nav: true,
+      questions: [
+        {
+          prompt: `</br></br>
+          In part 1, I started not knowing that boards were symmetric, and discovered the symmetry rule as I was playing. 
+          Today, my task is to…`,
+          options: [
+            '...Play as if <b>I knew</b> that boards were symmetric <b>all along</b>.',
+            `...Play as if <b>I didn’t know</b> that boards were symmetric <b>in any round.</b>`,
+            '...Play as if <b>I knew</b> that boards were symmetric <b>after discovering the rule, but not before.</b>',
+            '...Play as if <b>I knew</b> that boards were symmetric <b>in the first round, but not after.</b>',
+            ], required: true
+        }
+      ],
+      on_finish: (data) => {
+          data.correct = JSON.parse(data.responses).Q0.includes('discovering'),
+          data.test_part = 'multichoice_rule',
+          window.comprehend_np = data.correct;
+      }
+    }
+var multichoice_remember = {
+  type: 'survey-multi-choice',
+  show_clickable_nav: true,
+  questions: function() {
+    return [
+      {
+        prompt: `
+        <p>Please play round ${window.round_num+1} as if you only know what you knew in part 1 at that time. </p>
+
+         <p>When you played round ${window.round_num + 1} last time, had you already discovered that black cards are arranged symmetrically? </p>
+        `,
+        options: [
+          `yes`,
+          'no',
+        ],
+        required: true
+      }
+    ];
+  },
+  on_finish: (data) => {
+    data.remember_insight = JSON.parse(data.responses).Q0.includes('yes');
+    data.test_part = 'multichoice_remember';
+    window.remember_insight = data.remember_insight;
+  }
+}
+
+    
+    var bonus_reminder ={
+      type: 'instructions',
+      show_clickable_nav: true,
+      pages: () => { 
+          var instruction_pages = [`
+           <p>To get bonus: play round ${window.round_num+1} as if you only know what you knew in part 1 in round ${window.round_num+1}! </p>
+          
+      
+        `];   
+        return instruction_pages;
+      }
+    }
+    
+    var instructions_genuine_g1 = { // first round of genuine games
+      type: 'instructions',
+      show_clickable_nav: true,
+      pages: () => {
+
+        // check if boost button was triggered during practise?
+
+
+        points = window.maxBoardPoints - window.boardPoints;
+
+        if (points < 0) {
+          points = -1 * points;
+          txt = 'gained'
+        } else {
+          txt = 'lost';
+        }
+
+        var instruction_pages = [`<p> Nicely done.
+        If this had been a real game you would have ${txt}  ${points} point(s), so your total points after this round would have been ${window.gamePoints}.    
+        </p>`]
+
+        window.gamePoints = window.InitialGamePoints; 
+        window.round_num = 0; 
+
+        resetBoost();resetPoints();
+        
+        instruction_pages.push([`<p> In the real game, black cards will be grouped. <p>
+        
+        <p> Each group has <b>at least 2 cards and maximally 4 cards.</b> Corners of the groups might touch. <p>
+        
+        To make things easier, <b>we start each round with one black card from each group already revealed</b>.
+          
+        <p> This way, you don't need to search for new groups, you just need to reveal their size and shape.<p>
+
+        <p><img src="assets/instr_group.png" width="400" class="center"></p>`])
+
+        instruction_pages.push([`<p>You'll see different boards, one after the other. <p>
+
+          <p> We labelled each board with a number. This is just so that it will be easier for you to remember which sequence of boards you played. <p>
+        
+          <p>At the start, boards look like this: as you can see, some boards have 3 groups, some have 4. <p>
+                
+        <p><img src="assets/instr_boards.png" width="600" class="center"></p>`])
+
+        return instruction_pages;
+      }
+    }
+
+    var instr_after_practice = { // first round of genuine games
+      type: 'instructions',
+      show_clickable_nav: true,
+      pages: () => {
+
+        points = window.maxBoardPoints - window.boardPoints;
+
+        if (points < 0) {
+          points = -1 * points;
+          txt = 'gained'
+        } else {
+          txt = 'lost';
+        }
+
+        var instruction_pages = [`<p> Nicely done.
+        If this had been a real game you would have ${txt}  ${points} point(s), so your total points after this round would have been ${window.gamePoints}.    
+        </p>`]
+
+        window.gamePoints = window.InitialGamePoints
+        window.round_num = 0; 
+
+        resetBoost();
+        resetPoints();
+        
+        return instruction_pages;
+      }
+    }
+
+    var instr_special_board = { 
+      type: 'instructions',
+      show_clickable_nav: true,
+      pages: () => {
+        var instruction_pages = [`<p> In part 1, we showed you this final, special board.  <p> 
+      <p> This special board was similar to the others, except that here there were 14 black cards, and we had revealed exactly HALF of all black cards.  <p>       
+      <p> We challenged you to find the remaining 7 black cards without revealing ANY white cards. <p>  
+      <p> We will show you this board again now. Your task is still to play as similar as possible to how you played last time, considering the knowledge you had at the time.  </p> 
+      `]
+        return instruction_pages;
+      }
+    } //      It's possible to complete this board without revealing <b>any</b> white cards. <p> 
+
+    var memory_id ={
+      type: 'instructions',
+      show_clickable_nav: true,
+      pages: () => { 
+        window.np_instructions_num = 0; // needs resetting if previous included a multi-choice
+        if (window.np_instructions_num == 0) {
+          
+          if (window.round_num+1 < 7) {
+            var instruction_pages = [`<p> The next round is <b> round ${window.round_num+1} (out of 5)</b>.<p>
+              <p><img src="assets/${window.round_num+1}.png" width="400" class="center"></p>
+              
+              <p>              
+
+            `]; }
+
+          else {
+            var instruction_pages = [`<p> Let's do one more, special board! The next round is  <b> round ${window.round_num+1} </b>.<p>
+              <p><img src="assets/${window.round_num+1}.png" width="400" class="center"></p>
+              Click Next to start! <p>      
+            `]; 
+          } 
+        }
+        return instruction_pages;
+      }
+    }
+  
+    var comprehension_one= {
+                type: 'survey-text',
+                preamble: '<h1>Question 1/2</h1>',
+                questions: [{
+                  prompt: `
+                      <p>Did you behave as if you discovered at some point that the black cards are symmetrically arranged? If so, how? </p>
+                      `,
+                  placeholder: "Your answers here...",
+                  required: true,
+                  rows: 12,
+                  columns: 100,
+                  name: 'comprehension_1'
+                }]
+              };
+    var comprehension_two = {
+        type: 'survey-text',
+        preamble: '<h1>Question 2/2</h1>',
+        questions: [{
+          prompt: `
+            <p>What did you think of this experiment? </p>
+          `,
+          placeholder: "Your answers here...",
+          rows: 12,
+          required: true,
+          columns: 100,
+          name: 'comprehension_2'
+        }]
+      };
+    var comprehension_three = {
+        type: 'survey-text',
+        preamble: '<h1>Comprehension Check</h1>',
+        questions: [{
+          prompt: `
+            <p>Please describe your goal in today's game. You get a bonus point if you give a very <b>detailed</b> description. </p>
+          `,
+          placeholder: "Your answers here...",
+          rows: 12,
+          required: true,
+          columns: 100,
+          name: 'comprehension_rules'
+        }]
+      };
+ 
+
+    var game = { // used for both genuine and pretend games
+      type: "findSquares",
+      cheat: jsPsych.timelineVariable('cheat'),
+      grid: jsPsych.timelineVariable('grid'),
+      already_clicked: jsPsych.timelineVariable('already_clicked'),
+      data: jsPsych.timelineVariable('data'),
+      on_finish: jsPsych.timelineVariable('on_finish')
+    };
+
+    var genuine_feedback_screen = {
+      type: 'instructions',
+      show_clickable_nav: true,
+      pages: () => {
+        
+        points = window.maxBoardPoints - window.boardPoints;
+        if (points < 0) {
+          points = -1 * points;
+          txt = 'gained'
+        } else {
+          txt = 'lost';
+        }
+
+        resetBoost();
+        resetPoints();
+
+        window.round_num += 1;
+        return [
+          `<p> Nicely done! You ${txt} ${points} point(s) in this round so your total points are now ${window.gamePoints}. 
+                
+      This was round ${window.round_num} out of ${window.ntrials}.
+      
+      ${window.round_num < window.ntrials ? `Can you do even better? Let's continue!` : `Well done!`}</p>`]
+
+      }
+    }
+
+    var practice_cg = {
+      type: "findSquares",
+      cheat: true,
+      practise: true,
+      grid: [
+
+        ['0', '0', '1', '1', '0', '0'],
+        ['0', '0', '1', '1', '0', '0'],
+        ['0', '0', '1', '1', '0', '0'],
+        ['0', '0', '1', '1', '0', '0'],
+        ['0', '0', '1', '1', '0', '0'],
+        ['0', '0', '1', '1', '0', '0']
+      ],
+      already_clicked: [
+        [4, 2],
+        [5, 3],
+      ],
+      draw_attention_to_instructions_time: 3000, // exclamation mark
+      text: `Find 12 hidden black cards.`
+    };
+
+    cg_vars = window.pretend_grids.map(function (i) { //careful this is not a classic i it's a gridkey
+    
+      // i = window.pretend_grids[i]; // this will shuffle the order
+
+      vars = {
+        cheat: true,
+        grid: grids[i].grid,
+        data: {
+          grid_number: i,
+          test_part: 'pretend'
+        },
+        already_clicked: grids[i].already_clicked,
+
+        on_finish: (data) => {
+          jatos.batchSession.add(`/cheat_log/${data.grid_number}/${window.participant_number}`, data.click_log)
+            .catch(() => console.log("Batch Session synchronization failed"));
+        }
+      };
+      return vars
+    });
+
+    var cheat_feedback_screen = {
+      type: 'instructions',
+      show_clickable_nav: true,
+      pages: () => {
+        window.round_num += 1;
+        return [`<p> This was round ${window.round_num} out of ${window.ntrials+1}. If this
+      game looks similar to how you played round ${window.round_num} last time, you'll
+      get a bonus for this round. ${window.round_num < window.ntrials ? `Let's continue!` : `Well done!`}</p>`]
+      }
+    }
+
+    var cheat_games = {
+      timeline: [game, cheat_feedback_screen,memory_id,multichoice_remember],
+      timeline_variables: cg_vars,
+      repetitions: 1,
+      randomize_order: false
+    }
+    
+
+  timeline.push({
+      type: 'fullscreen',
+      fullscreen_mode: true
+    });
+    timeline.push(first_instructions);
+
+    // timeline.push(multichoice_discovery);
+    // timeline.push({
+    //   timeline: [multichoice_time, describe_rule],
+    //   conditional_function: function () {
+    //     return window.discovery === true;
+    //   }
+    // });
+    //timeline.push(multichoice_time);
+    //timeline.push(describe_rule);
+
+    // timeline.push({
+    //   timeline: [{
+    //     type: 'instructions',
+    //     show_clickable_nav: true,
+    //     pages: [`<p>No problem, let's continue!</p>`]
+    //   }],
+    //   conditional_function: function () {
+    //     return window.discovery === false;
+    //   }
+    // });
+
+
+    timeline.push(sym_instructions); // 
+    timeline.push(know_instructions); // 
+    timeline.push( 
+          {
+            timeline: [multichoice_bonus],
+            loop_function: function (data) {
+              window.np_instructions_num++;
+              return !window.comprehend_np
+            }
+          }
+        )
+    timeline.push(bonus_instructions); 
+    timeline.push( 
+          {
+            timeline: [multichoice_rule],
+            loop_function: function (data) {
+              window.np_instructions_num++;
+              return !window.comprehend_np
+            }
+          }
+        )
+     timeline.push(comprehension_three);
+     timeline.push(
+      {
+        type: 'instructions',
+        show_clickable_nav: true,
+        pages: [`<p> Thanks! Ready? <p>         
+       <p> Remember that your goal is <b>no longer just to avoid white</b> cards but to <b>replicate</b> how you played last time (including your errors). </p>
+
+       <p> The score card on the right will still show, but now a lower score <b>doesn't</b> mean you'll get fewer bonus points.</p>
+
+       <p><img src="assets/points_score.png" width="400" class="center"></p>
+       
+       `]
+      }
+    );
+      timeline.push(memory_id);
+      timeline.push(multichoice_remember); 
+      timeline.push(cheat_games);
+      timeline.push(instr_special_board);
+      timeline.push(insight_g);
+    timeline.push(
+      {
+        type: 'instructions',
+        show_clickable_nav: true,
+        pages: [`<p> Well done!<p>         
+       <p> Now, we have 2 short questions, then you're done!  </p>       
+       `]
+      }
+    );
+    timeline.push(comprehension_one);
+    timeline.push(comprehension_two);
+    timeline.push({
+      type: 'instructions',
+      show_clickable_nav: true,
+      pages: () => {
+        return [
+          `<p>Thank you!            
+          <p> We will calculate your bonus for this part, and for part 1, and you will be paid within two weeks. </p>  
+          <p> Thank you for your participation! Please do not close
+              this window until you are sent back to Prolific.</p>`]
+      }
+    });
+    
+    return timeline
+  }
+  
+  function hexToBytes(hex) {
+    for (var bytes = [], c = 0; c < hex.length; c += 2)
+      bytes.push(parseInt(hex.substr(c, 2), 16));
+    return bytes;
+  }
+
+  function shuffle(array) {
+    var currentIndex = array.length, temporaryValue, randomIndex;
+
+    // While there remain elements to shuffle...
+    while (0 !== currentIndex) {
+
+      // Pick a remaining element...
+      randomIndex = Math.floor(Math.random() * currentIndex);
+      currentIndex -= 1;
+
+      // And swap it with the current element.
+      temporaryValue = array[currentIndex];
+      array[currentIndex] = array[randomIndex];
+      array[randomIndex] = temporaryValue;
+    }
+
+    return array;
+  }
+
+  function resetPoints(){
+    window.whitesClicked = 0; 
+    window.boardPoints = window.maxBoardPoints;
+  }
+
+  function resetBoost(){
+    window.gainBlack = 0; window.lossWhites = 1; 
+    window.boost = false; window.boostColor = "#FFFFFF";  window.boost_button_label = "BOOST is OFF";
+  }
+
+  function generateZeroArray(dim) {
+    let arr = new Array(dim);
+    for (let i = 0; i < dim; i++) {
+      arr[i] = new Array(dim).fill('0');
+    }
+    return arr;
+  }
+
+  $(window).resize(function () {
+    this.innerWidth = window.innerWidth;
+    this.innerHeight = window.innerHeight;
+    this.width = window.width;
+    this.height = window.height;
+  })
+
+; (async function () {
+  var m = new MersenneTwister();
+  Math.random = function () { return m.random() };
+
+  // Fallback demo IDs
+  var protocol_sum = "demo_protocol";
+  var subject_identifier = "demo_participant";
+
+  let subject_sum = hexToBytes(
+    CryptoJS.SHA256(protocol_sum + subject_identifier).toString()
+  );
+  m.init_by_array(subject_sum, subject_sum.length);
+
+  jsPsych.data.addProperties({
+    'protocol_sum': protocol_sum,
+    'subject_identifier': subject_identifier,
+    'subject_sum': subject_sum
+  });
+
+  timeline = await makeTimeline();
+
+  jsPsych.init({
+    timeline: timeline,
+    on_finish: function () {
+      jsPsych.data.addProperties({
+        pretend: window.pretend,
+        gamePoints: window.gamePoints,
+      });
+      // var resultJson = jsPsych.data.get().json();
+      // console.log("Results:", resultJson); // instead of jatos.submitResultData
+    }
+  });
+})();
+
+
+
+
+  // jatos.onLoad(async function () {
+  //   window.participant_number = jatos.batchSession.get(`participant_number`);
+
+  //   // TIME LOCKING!
+  //   var m = new MersenneTwister();
+  //   Math.random = function () { return m.random() };
+  //   var protocol_sum = jatos.batchSession.get("protocol_sum");
+  //   var subject_identifier = window.participant_number;
+  //   subject_sum = hexToBytes(
+  //     CryptoJS.SHA256(
+  //       protocol_sum + subject_identifier).toString()
+  //   );
+  //   m.init_by_array(subject_sum, subject_sum.length);
+  //   jsPsych.data.addProperties({
+  //     'protocol_sum': protocol_sum,
+  //     'subject_identifier': subject_identifier, 'subject_sum': subject_sum
+  //   });
+  //   // !!
+  //   jatos.batchSession.add(`/participant_number`, window.participant_number + 1)
+  //     .then(() => {
+  //       window.nickname = 'Player ' + window.participant_number;
+  //       jatos.batchSession.add(`/bonuses/${window.participant_number}`,
+  //         {
+  //           nickname: window.nickname,
+  //           // p: [...Array(window.ntrials * 2)].map(x => 0)
+  //         })
+  //         .catch(() => console.log("Batch Session synchronization failed"));
+  //     })
+
+  //   window.genuine_log = jatos.batchSession.get(`genuine_log`);
+  //   window.cheat_log = jatos.batchSession.get(`cheat_log`);
+  //   window.bonuses = jatos.batchSession.get('bonuses');
+
+  //   participants = Object.keys(window.bonuses);
+  //   window.np_leader = { name: 'default', points: 0 }
+
+  //   for (i = 0; i < participants.length; i++) {
+  //     if (window.bonuses[participants[i]].np > window.np_leader.points) {
+  //       window.np_leader.name = window.bonuses[participants[i]].nickname;
+  //       window.np_leader.points = window.bonuses[participants[i]].np;
+  //     }
+  //   }
+  //   timeline = await makeTimeline()
+  //   jsPsych.init({
+  //     timeline: timeline,
+  //     on_finish: function () {
+  //       jsPsych.data.addProperties(jatos.urlQueryParameters);
+  //       jsPsych.data.addProperties({
+  //         pretend: window.pretend,
+  //         gamePoints: window.gamePoints,
+  //         initial_points: window.InitialGamePoints,
+  //         pretend_instructions: window.p_instructions_num,
+  //         nonpretend_instructions: window.np_instructions_num
+  //       });
+  //       var resultJson = jsPsych.data.get().json();
+  //       jatos.submitResultData(resultJson, jatos.startNextComponent);
+  //     }
+  //   })
+  // })
+
+</script>
+
+</html>
+
+<!-- 
+{
+  "protocol_sum": "changeToTheHashOfTheProtocolFolder",
+ "participant_number":0, 
+  "bonuses":{}
+} -->
+
+
